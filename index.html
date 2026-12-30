@@ -278,10 +278,7 @@
           var count = 1;
           if (loopId) clearInterval(loopId);
           loopId = setInterval(function () {
-            if (audioCtx && audioC
-
-
-tx.state === "suspended") {
+            if (audioCtx && audioCtx.state === "suspended") {
               audioCtx.resume();
             }
             playBar();
