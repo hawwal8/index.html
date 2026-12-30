@@ -25,9 +25,19 @@
       align-items: center;
       justify-content: center;
       background: #241b1e;
-      transition: opacity 0.35s ease;
+      animation: loaderFadeOut 0.45s ease 1.1s forwards;
     }
-    #loader.hide { opacity: 0; pointer-events: none; }
+    #loader.hide {
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+    }
+    @keyframes loaderFadeOut {
+      0% { opacity: 1; visibility: visible; }
+      99% { opacity: 0; visibility: visible; }
+      100% { opacity: 0; visibility: hidden; pointer-events: none; }
+    }
+
     .grid-loader {
       display: grid;
       grid-template-columns: repeat(2, 18px);
@@ -37,15 +47,15 @@
       width: 18px;
       height: 18px;
       border-radius: 3px;
-      background: rgba(255, 255, 255, 0.22);
-      animation: gridPulse 1.15s ease-in-out infinite;
+      background: rgba(255, 255, 255, 0.24);
+      animation: gridPulse 1.1s ease-in-out infinite;
     }
     .grid-loader span:nth-child(2) { animation-delay: 0.14s; }
     .grid-loader span:nth-child(3) { animation-delay: 0.28s; }
     .grid-loader span:nth-child(4) { animation-delay: 0.42s; }
     @keyframes gridPulse {
       0%, 100% { opacity: 0.28; transform: scale(0.95); }
-      50% { opacity: 0.85; transform: scale(1.04); }
+      50% { opacity: 0.88; transform: scale(1.04); }
     }
 
     #intro {
@@ -60,7 +70,10 @@
       cursor: pointer;
       transition: opacity 0.4s ease;
     }
-    #intro.done { opacity: 0; pointer-events: none; }
+    #intro.done {
+      opacity: 0;
+      pointer-events: none;
+    }
     .card {
       width: 100%;
       max-width: 390px;
@@ -130,8 +143,13 @@
       <div id="l1" class="term sys"></div>
       <div id="l2" class="term ok"></div>
       <div id="l3" class="prompt"></div>
-      <button id="openBtn" type="button"><span>🔒</span><span>Секретное сообщение</span></button>
-      <div class="sub">(или просто нажми в любом месте)</div>
+      <button id="openBtn" type="button">
+        <span>🔒</span>
+        <span>\u0421\u0435\u043a\u0440\u0435\u0442\u043d\u043e\u0435 \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435</span>
+
+
+</button>
+      <div class="sub">(\u0438\u043b\u0438 \u043f\u0440\u043e\u0441\u0442\u043e \u043d\u0430\u0436\u043c\u0438 \u0432 \u043b\u044e\u0431\u043e\u043c \u043c\u0435\u0441\u0442\u0435)</div>
     </div>
   </div>
 
@@ -141,40 +159,33 @@
 
   <script>
     (function () {
-      const loader = document.getElementById("loader");
-      const intro = document.getElementById("intro");
-      const stage = document.getElementById("stage");
-      const btn = document.getElementById("openB
-
-
-tn");
-      const canvas = document.getElementById("c");
-      const l1 = document.getElementById("l1");
-      const l2 = document.getElementById("l2");
-      const l3 = document.getElementById("l3");
+      var loader = document.getElementById("loader");
+      var intro = document.getElementById("intro");
+      var stage = document.getElementById("stage");
+      var btn = document.getElementById("openBtn");
+      var canvas = document.getElementById("c");
+      var l1 = document.getElementById("l1");
+      var l2 = document.getElementById("l2");
+      var l3 = document.getElementById("l3");
 
       function hideLoader() {
         if (!loader) return;
         loader.classList.add("hide");
-        setTimeout(function () { loader.style.display = "none"; }, 360);
       }
-
-      // Аварийный предохранитель: лоадер не зависнет даже при сбоях
-      setTimeout(hideLoader, 1800);
 
       try {
         if (window.Telegram && window.Telegram.WebApp) {
           window.Telegram.WebApp.ready();
           window.Telegram.WebApp.expand();
         }
-      } catch (_) {}
+      } catch (e) {}
 
       function typeLine(el, text, speed, done) {
         if (!el) {
           if (done) done();
           return;
         }
-        let idx = 0;
+        var idx = 0;
         function step() {
           idx += 1;
           el.textContent = text.slice(0, idx);
@@ -193,41 +204,36 @@ tn");
           setTimeout(function () {
             typeLine(l2, "[status] READY", 40, function () {
               setTimeout(function () {
-                typeLine(l3, "> Секретное сообщение для тебя, открой его", 20, null);
+                typeLine(l3, "> \u0421\u0435\u043a\u0440\u0435\u0442\u043d\u043e\u0435 \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435 \u0434\u043b\u044f \u0442\u0435\u0431\u044f, \u043e\u0442\u043a\u0440\u043e\u0439 \u0435\u0433\u043e", 20, null);
               }, 180);
             });
           }, 240);
         });
-      }, 650);
+      }, 950);
 
-      const phrases = [
+      var phrases = [
         "I love you",
-        "Я тебя люблю",
+        "\u042f \u0442\u0435\u0431\u044f \u043b\u044e\u0431\u043b\u044e",
         "Te amo",
         "Je t'aime",
-        "사랑해",
-        "愛してる",
-        "Σ' αγαπώ",
-        "Anh yêu em",
-        "Seni seviyorum",
+        "\uc0ac\ub791\ud574",
+        "\u611b\u3057\u3066\u308b",
         "Ich liebe dich",
-        "Jog älskar dig",
-        "Kochać cię",
         "Eu te amo",
-        "Aku cinta kamu",
-        "Ik hou van jou"
+        "Seni seviyorum",
+        "Ti amo"
       ];
-      const centerName = "Леся";
+      var centerName = "\u041b\u0435\u0441\u044f";
 
-      let started = false;
-      let audioCtx = null;
-      let masterGain = null;
-      let filterNode = null;
-      let loopId = null;
+      var started = false;
+      var audioCtx = null;
+      var masterGain = null;
+      var filterNode = null;
+      var loopId = null;
 
       function startAudio() {
         try {
-          const Ctx = window.AudioContext || window.webkitAudioContext;
+          var Ctx = window.AudioContext || window.webkitAudioContext;
           if (!Ctx) return;
           if (!audioCtx) {
             audioCtx = new Ctx();
@@ -246,18 +252,21 @@ tn");
             audioCtx.resume();
           }
 
-          const chord = [196.0, 246.94, 293.66, 392.0, 493.88, 587.33];
+          var chord = [196.0, 246.94, 293.66, 392.0, 493.88, 587.33];
           function playBar() {
             if (!audioCtx || !filterNode || audioCtx.state === "closed") return;
-            const tNow = audioCtx.currentTime;
-            for (let i = 0; i < chord.length; i += 1) {
-              const osc = audioCtx.createOscillator();
-              const env = audioCtx.createGain();
-              const startAt = tNow + i * 0.24;
+            var tNow = audioCtx.currentTime;
+            for (var i = 0; i < chord.length; i += 1) {
+              var osc = audioCtx.createOscillator();
+              var env = audioCtx.createGain();
+              var startAt = tNow + i * 0.24;
               osc.type = i % 2 === 0 ? "sine" : "triangle";
               osc.frequency.setValueAtTime(chord[i], startAt);
               env.gain.setValueAtTime(0.0001, startAt);
-              env.gain.exponentialRampToValueAtTime(0.075, startAt + 0.45);
+              env.gain.exponentialRampToValueAtTime(0.075, sta
+
+
+rtAt + 0.45);
               env.gain.exponentialRampToValueAtTime(0.0001, startAt + 3.8);
               osc.connect(env);
               env.connect(filterNode);
@@ -267,13 +276,11 @@ tn");
           }
 
           playBar();
-          let count = 1;
+          var count = 1;
           if (loopId) clearInterval(loopId);
           loopId = setInterval(function () {
             if (audioCtx && audioCtx.state === "suspended") {
-
-
-audioCtx.resume();
+              audioCtx.resume();
             }
             playBar();
             count += 1;
@@ -281,13 +288,13 @@ audioCtx.resume();
               clearInterval(loopId);
             }
           }, 5200);
-        } catch (_) {}
+        } catch (e) {}
       }
 
       function isInsideHeart(nx, ny) {
-        const x = nx * 1.15;
-        const y = -ny * 1.12 + 0.14;
-        const a = x * x + y * y - 1;
+        var x = nx * 1.15;
+        var y = -ny * 1.12 + 0.14;
+        var a = x * x + y * y - 1;
         return a * a * a - x * x * y * y * y <= 0;
       }
 
@@ -305,41 +312,41 @@ audioCtx.resume();
         if (stage) stage.style.display = "block";
         if (!canvas) return;
 
-        const ctx = canvas.getContext("2d");
-        let w = 360;
-        let h = 640;
-        let cx = 180;
-        let cy = 310;
-        const cells = [];
+        var ctx = canvas.getContext("2d");
+        var w = 360;
+        var h = 640;
+        var cx = 180;
+        var cy = 310;
+        var cells = [];
 
         function buildHeartField() {
           w = Math.max(320, window.innerWidth || 360);
           h = Math.max(320, window.innerHeight || 640);
-          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          var dpr = Math.min(window.devicePixelRatio || 1, 2);
           canvas.width = Math.round(w * dpr);
           canvas.height = Math.round(h * dpr);
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
           cx = w / 2;
           cy = h / 2 - 8;
-          const radius = Math.min(w * 0.46, h * 0.36, 230);
+          var radius = Math.min(w * 0.46, h * 0.36, 230);
           cells.length = 0;
 
-          const stepY = 17;
-          const stepX = 56;
-          let seed = 1;
+          var stepY = 17;
+          var stepX = 56;
+          var seed = 1;
 
-          for (let y = -radius; y <= radius; y += stepY) {
-            const rowShift = ((Math.round((y + radius) / stepY) % 2) * stepX) / 2;
-            for (let x = -radius * 1.15; x <= radius * 1.15; x += stepX) {
-              const px = x + rowShift;
-              const nx = px / radius;
-              const ny = y / radius;
+          for (var y = -radius; y <= radius; y += stepY) {
+            var rowShift = ((Math.round((y + radius) / stepY) % 2) * stepX) / 2;
+            for (var x = -radius * 1.15; x <= radius * 1.15; x += stepX) {
+              var px = x + rowShift;
+              var nx = px / radius;
+              var ny = y / radius;
               if (!isInsideHeart(nx, ny)) continue;
 
-              const distFromCenter = Math.hypot(nx, ny);
-              const phrase = phrases[(seed * 7) % phrases.length];
-              const isBright = (seed % 5 === 0) || distFromCenter > 0.72;
+              var distFromCenter = Math.hypot(nx, ny);
+              var phrase = phrases[(seed * 7) % phrases.length];
+              var isBright = (seed % 5 === 0) || distFromCenter > 0.72;
               cells.push({
                 x: cx + px,
                 y: cy + y,
@@ -356,12 +363,12 @@ audioCtx.resume();
         buildHeartField();
         window.addEventListener("resize", buildHeartField);
 
-        const t0 = performance.now();
+        var t0 = performance.now();
         function render(now) {
-          const el = now - t0;
+          var el = now - t0;
           ctx.clearRect(0, 0, w, h);
 
-          const beat = 1 + Math.sin(el * 0.0042) * 0.025;
+          var beat = 1 + Math.sin(el * 0.0042) * 0.025;
 
           ctx.save();
           ctx.translate(cx, cy);
@@ -371,26 +378,26 @@ audioCtx.resume();
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
 
-          for (let i = 0; i < cells.length; i += 1) {
-            const cell = cells[i];
-            const k = Math.min(1, Math.max(0, (el - cell.delay) / 650));
+          for (var i = 0; i < cells.length; i += 1) {
+            var cell = cells[i];
+            var k = Math.min(1, Math.max(0, (el - cell.delay) / 650));
             if (k <= 0) continue;
-            const visibleChars = Math.max(1, Math.ceil(cell.text.length * k));
-            const shown = cell.text.slice(0, visibleChars);
+            var visibleChars = Math.max(1, Math.ceil(cell.text.length * k));
+            var shown = cell.text.slice(0, visibleChars);
             ctx.font = (cell.bright ? "700 " : "500 ") + cell.fontSize + "px -apple-system, BlinkMacSystemFont, Arial, sans-serif";
             ctx.fillStyle = cell.bright ? "#ff5c7a" : "#b81d3d";
             ctx.globalAlpha = Math.min(1, k * 1.35) * (cell.bright ? 0.96 : 0.78);
             ctx.fillText(shown, cell.x, cell.y);
           }
 
-          const nameK = Math.min(1, Math.max(0, (el - 1800) / 850));
+          var nameK = Math.min(1, Math.max(0, (el - 1800) / 850));
           if (nameK > 0) {
-            const nameSize = Math.max(30, Math.round(Math.min(w, h) * 0.088));
+            var nameSize = Math.max(30, Math.round(Math.min(w, h) * 0.088));
             ctx.globalAlpha = nameK;
 
-            const halo = ctx.createRadialGradient(cx, cy, 4, cx, cy, nameSize * 2.4);
+            var halo = ctx.createRadialGradient(cx, cy, 4, cx, cy, nameSize * 2.4);
             halo.addColorStop(0, "rgba(12, 3, 7, 0.96)");
-            halo.addColorSto
+            halo.addColorStop(0.55, "rgba(12, 3, 7, 0.72)");
             halo.addColorStop(1, "rgba(12, 3, 7, 0)");
             ctx.fillStyle = halo;
             ctx.beginPath();
