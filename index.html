@@ -4,185 +4,60 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Секретное сообщение</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
-      width: 100%;
-      height: 100%;
-      background: #050507;
-      color: #fff;
+      width: 100%; height: 100%;
+      background: #050507; color: #fff;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       overflow: hidden;
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
     }
-
     .screen {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      transition: opacity 0.5s ease;
+      position: fixed; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px; z-index: 2;
     }
-
-    .card {
-      width: 100%;
-      max-width: 420px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .hidden {
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    .log {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 13px;
-      line-height: 1.65;
-    }
-    .log .sys { color: #ff3b5c; }
-    .log .ok  { color: #cfcfd6; }
-
-    .prompt {
-      font-size: 15px;
-      color: #f4f4f7;
-    }
-
+    .screen.hide { display: none; }
+    .card { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 14px; }
+    .log { font-family: monospace; font-size: 13px; color: #ff4d6d; }
     .btn {
-      width: 100%;
-      height: 52px;
-      border: 0;
-      border-radius: 10px;
-      background: linear-gradient(180deg, #e11d48, #9f1239);
-      color: #fff;
-      font-size: 14px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      cursor: pointer;
-      box-shadow: 0 10px 30px rgba(225, 29, 72, 0.35);
+      width: 100%; height: 52px; border: 0; border-radius: 10px;
+      background: #e11d48; color: #fff; font-weight: 700; cursor: pointer;
     }
     .btn:active { transform: scale(0.98); }
-
-    .hint {
-      font-size: 12px;
-      color: #8e8e98;
-      text-align: center;
+    #stage {
+      position: fixed; inset: 0; display: none; z-index: 1;
+      background: radial-gradient(circle at center, #22050d 0%, #040406 75%);
     }
-
-    #heart-stage {
-      position: fixed;
-      inset: 0;
-      background: radial-gradient(circle at center, #18050b 0%, #040406 72%);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.6s ease;
-    }
-    #heart-stage.active { opacity: 1; }
-    #heart-stage.fade-out {
-      opacity: 0;
-      transition: opacity 2s ease;
-    }
-
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
+    #stage.show { display: block; }
+    canvas { width: 100%; height: 100%; display: block; }
+    #err {
+      position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 10;
+      color: #ff9aa2; font-family: monospace; font-size: 12px; word-break: break-word;
     }
   </style>
 </head>
 <body>
   <div id="intro" class="screen">
     <div class="card">
-      <div class="log">
-        <div class="sys">[system] Initializing heart.PROTOCOL_v2.0...</div>
-        <div class="ok">[status] READY</div>
-      </div>
-      <div class="prompt">&gt; Секретное сообщение для тебя, открой его</div>
-      <button id="openBtn" class="btn">Секретное сообщение</button>
-      <div class="hint">(звук включится после нажатия)</div>
+      <div class="log">[system] heart.PROTOCOL_v2.0 READY</div>
+      <div>&gt; Секретное сообщение для тебя, открой его</div>
+      <button id="openBtn" type="button" class="btn">Секретное сообщение</button>
     </div>
   </div>
-
-  <div id="heart-stage">
-    <canvas id="canvas"></canvas>
-  </div>
+  <div id="stage"><canvas id="c"></canvas></div>
+  <div id="err"></div>
 
   <script>
-    const tg = window.Telegram?.WebApp;
-    if (tg) {
-      tg.ready();
-      tg.expand();
-    }
+    const errBox = document.getElementById("err");
+    window.addEventListener("error", (e) => {
+      errBox.textContent = "ERR: " + (e.message || e.type);
+    });
 
-    const phrases = [
-      "Я тебя люблю", "I love you", "Te amo", "Je t'aime", "Ich liebe dich",
-      "Ti amo", "Eu te amo", "Seni seviyorum", "Kocham Cię", "사랑해", "愛してる", "我爱你"
-    ];
+    try { window.Telegram?.WebApp?.ready(); window.Telegram?.WebApp?.expand(); } catch (_) {}
 
-    const intro = document.getElementById("intro");
-    const stage = document.getElementById("heart-stage");
-    const canvas = document.getElementById("canvas");
-    const ctx = canvas.getContext("2d");
-
-    let started = false;
-    let audioCtx = null;
-
-    function startAmbientMusic() {
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass) return;
-      audioCtx = new AudioContextClass();
-
-      const master = audioCtx.createGain();
-      master.gain.setValueAtTime(0.0001, audioCtx.currentTime);
-      master.gain.exponentialRampToValueAtTime(0.14, audioCtx.currentTime + 1.5);
-      master.connect(audioCtx.destination);
-
-      // Мягкий аккордный пэд (Fm9 -> Db -> Ab -> Eb)
-      const chords = [
-        [174.61, 207.65, 261.63, 392.00],
-        [138.59, 174.61, 207.65, 349.23],
-        [207.65, 261.63, 311.13, 392.00],
-        [155.56, 196.00, 233.
-
-
-08, 349.23]
-      ];
-
-      let step = 0;
-      const playChord = () => {
-        if (!audioCtx || audioCtx.state === "closed") return;
-        const now = audioCtx.currentTime;
-        const notes = chords[step % chords.length];
-
-        notes.forEach((freq, idx) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = idx === 0 ? "sine" : "triangle";
-          osc.frequency.setValueAtTime(freq, now);
-
-          gain.gain.setValueAtTime(0.0001, now);
-          gain.gain.linearRampToValueAtTime(idx === 0 ? 0.25 : 0.09, now + 0.8);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + 3.6);
-
-          osc.connect(gain);
-          gain.connect(master);
-          osc.start(now);
-          osc.stop(now + 3.7);
-        });
-
-        step++;
-      };
-
-      playChord();
-      setInterval(playChord, 3400);
-    }
+    const phrases = ["Я тебя люблю", "I love you", "Te amo", "Je t'aime", "사랑해", "愛してる"];
+    const centerName = "Леся";
 
     function heartPoint(t, scale) {
       const x = 16 * Math.pow(Math.sin(t), 3);
@@ -190,14 +65,13 @@
       return { x: (x / 16) * scale, y: (y / 16) * scale };
     }
 
-    function launchHeart() {
-      if (started) return;
-      started = true;
+    function run() {
+      document.getElementById("intro").classList.add("hide");
+      const stage = document.getElementById("stage");
+      stage.classList.add("show");
 
-      startAmbientMusic();
-      intro.classList.add("hidden");
-      stage.classList.add("active");
-
+      const canvas = document.getElementById("c");
+      const ctx = canvas.getContext("2d");
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = window.innerWidth;
       const h = window.innerHeight;
@@ -206,79 +80,71 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       const cx = w / 2;
-      const cy = h / 2 - 12;
-      const scale = Math.min(w * 0.34, h * 0.28, 190);
+      const cy = h / 2 - 8;
+      const scale = Math.min(w * 0.34, h * 0.28, 180);
 
-      const particles = [];
-      const total = 140;
-
-      for (let i = 0; i < total; i++) {
-        // Равномерное распределение по контуру и лёгкому внутреннему слою
-        const t = (i / total) * Math.PI * 2;
-        const layer = i % 5 === 0 ? 0.58 : (i % 2 === 0 ? 0.82 : 1.0);
-        const pt = heartPoint(t, scale * layer);
-        const angle = Math.random() * Math.PI * 2;
-        const dist = Math.max(w, h) * 0.7;
-
-        particles.push({
+      const pts = Array.from({ length: 96 }, (_, i) => {
+        const t = (i / 96) * Math.PI * 2;
+        const p = heartPoint(t, scale * (i % 3 === 0 ? 0.72 : 1));
+        const a = Math.random() * Math.PI * 2;
+        const d = Math.max(w, h) * 0.7;
+        return {
           text: phrases[i % phrases.length],
-          x: cx + Math.cos(angle) * dist,
-          y: cy + Math.sin(angle) * dist,
-          tx: cx + pt.x,
-          ty: cy + pt.y,
-          size: layer === 1.0 ? 13 : 10,
-          alpha: 0,
-          delay: i * 14,
-          color: layer === 1.0 ? "#ff4d6d" : "#c9184a"
-        });
-      }
+          sx: cx + Math.cos(a) * d, sy: cy + Math.sin(a) * d,
+          tx: cx + p.x, ty: cy + p.y,
+          delay: i * 15
+        };
+      });
 
-      const startTime = performance.now();
-      const duration = 6800;
-
-      function frame(now) {
-        const elapsed = now - startTime;
+      const t0 = performance.now();
+      function draw(now) {
+        const el = now - t0;
         ctx.clearRect(0, 0, w, h);
 
-        const beat = 1 + Math.sin(elapsed * 0.0045) * 0.035;
-        const globalFade = elapsed > duration - 1600
-          ? Math.max(0, (duration - elapsed) / 1600)
-          : 1;
+        const beat = 1 + Math.sin(el * 0.0045) * 0.03;
 
-        for (const p of particles) {
-          const tLocal = Math.max(0, (elapsed - p.delay) / 1300);
-          const ease = 1 - Math.pow(1 - Math.min(1, tLocal), 3);
+        ctx.save();
+        ctx.font = "600 13px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#ff4d6d";
+        ctx.shadowColor = "rgba(255,
 
-          const curX = p.x + (p.tx - p.x) * ease;
-          const curY = p.y + (p.ty - p.y) * ease;
-          const bx = cx + (curX - cx) * beat;
-          const by = cy + (curY - cy) * beat;
 
-          p.alpha = Math.min(0.95, tLocal * 1.4) * globalFade;
+30, 66, 0.45)";
+        ctx.shadowBlur = 6;
 
+        for (const p of pts) {
+          const k = Math.min(1, Math.max(0, (el - p.delay) / 1200));
+          const ease = 1 - Math.pow(1 - k, 3);
+          const x = cx + ((p.sx + (p.tx - p.sx) * ease) - cx) * beat;
+          const y = cy + ((p.sy + (p.ty - p.sy) * ease) - cy) * beat;
+          ctx.globalAlpha = Math.min(1, k * 1.5);
+          ctx.fillText(p.text, x, y);
+        }
+        ctx.restore();
+
+        // Имя по центру сердечка
+        const nameAlpha = Math.min(1, Math.max(0, (el - 1100) / 1200));
+        if (nameAlpha > 0) {
           ctx.save();
-          ctx.globalAlpha = p.alpha;
-          ctx.fillStyle = p.color;
-          ctx.font = `600 ${p.size}px -apple-system, BlinkMacSystemFont, sans-serif`;
+          ctx.globalAlpha = nameAlpha;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.shadowColor = "rgba(255, 30, 66, 0.55)";
-          ctx.shadowBlur = 8;
-          ctx.fillText(p.text, bx, by);
+          ctx.font = `700 ${Math.round(Math.min(w, h) * 0.075)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+          ctx.shadowColor = "rgba(255, 77, 109, 0.85)";
+          ctx.shadowBlur = 18;
+          ctx.fillStyle = "#fff0f3";
+          ctx.fillText(centerName, cx, cy);
           ctx.restore();
         }
 
-        if (elapsed < duration) {
-          requestAnimationFrame(frame);
-        } else {
-          stage.classList.add("fade-out");
-        }
+        if (el < 12000) requestAnimationFrame(draw);
       }
-
-      requestAnimationFrame(frame);
+      requestAnimationFrame(draw);
     }
 
-    document.getElementById("openBtn").addEventListener("click", launchHeart);
+    document.getElementById("openBtn").addEventListener("click", run);
   </script>
 </body>
 </html>
