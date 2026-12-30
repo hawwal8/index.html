@@ -141,25 +141,33 @@
 
   <script>
     (function () {
+      const loader = document.getElementById("loader");
+      const intro = document.getElementById("intro");
+      const stage = document.getElementById("stage");
+      const btn = document.getElementById("openB
+
+
+tn");
+      const canvas = document.getElementById("c");
+      const l1 = document.getElementById("l1");
+      const l2 = document.getElementById("l2");
+      const l3 = document.getElementById("l3");
+
+      function hideLoader() {
+        if (!loader) return;
+        loader.classList.add("hide");
+        setTimeout(function () { loader.style.display = "none"; }, 360);
+      }
+
+      // Аварийный предохранитель: лоадер не зависнет даже при сбоях
+      setTimeout(hideLoader, 1800);
+
       try {
         if (window.Telegram && window.Telegram.WebApp) {
           window.Telegram.WebApp.ready();
           window.Telegram.WebApp.expand();
         }
       } catch (_) {}
-
-      const loader = docum
-
-
-ent.getElementById("loader");
-      const intro = document.getElementById("intro");
-      const stage = document.getElementById("stage");
-      const btn = document.getElementById("openBtn");
-      const canvas = document.getElementById("c");
-      const l1 = document.getElementById("l1");
-      const l2 = document.getElementById("l2");
-      const l3 = document.getElementById("l3");
-      if (!intro || !stage || !btn || !canvas) return;
 
       function typeLine(el, text, speed, done) {
         if (!el) {
@@ -180,10 +188,7 @@ ent.getElementById("loader");
       }
 
       setTimeout(function () {
-        if (loader) {
-          loader.classList.add("hide");
-          setTimeout(function () { loader.style.display = "none"; }, 360);
-        }
+        hideLoader();
         typeLine(l1, "[system] Initializing heart.PROTOCOL_v2.0...", 24, function () {
           setTimeout(function () {
             typeLine(l2, "[status] READY", 40, function () {
@@ -217,6 +222,7 @@ ent.getElementById("loader");
       let started = false;
       let audioCtx = null;
       let masterGain = null;
+      let filterNode = null;
       let loopId = null;
 
       function startAudio() {
@@ -225,17 +231,16 @@ ent.getElementById("loader");
           if (!Ctx) return;
           if (!audioCtx) {
             audioCtx = new Ctx();
-            const filter = audioCtx.createBiquadFilter();
-            filter.type = "lowpass";
-            filter.frequency.setValueAtTime(1400, audioCtx.currentTime);
+            filterNode = audioCtx.createBiquadFilter();
+            filterNode.type = "lowpass";
+            filterNode.frequency.setValueAtTime(1400, audioCtx.currentTime);
 
             masterGain = audioCtx.createGain();
             masterGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
             masterGain.gain.exponentialRampToValueAtTime(0.32, audioCtx.currentTime + 1.4);
 
-            filter.connect(masterGain);
+            filterNode.connect(masterGain);
             masterGain.connect(audioCtx.destination);
-            audioCtx._filter = filter;
           }
           if (audioCtx.state === "suspended") {
             audioCtx.resume();
@@ -243,7 +248,7 @@ ent.getElementById("loader");
 
           const chord = [196.0, 246.94, 293.66, 392.0, 493.88, 587.33];
           function playBar() {
-            if (!audioCtx || !audioCtx._filter || audioCtx.state === "closed") return;
+            if (!audioCtx || !filterNode || audioCtx.state === "closed") return;
             const tNow = audioCtx.currentTime;
             for (let i = 0; i < chord.length; i += 1) {
               const osc = audioCtx.createOscillator();
@@ -255,7 +260,7 @@ ent.getElementById("loader");
               env.gain.exponentialRampToValueAtTime(0.075, startAt + 0.45);
               env.gain.exponentialRampToValueAtTime(0.0001, startAt + 3.8);
               osc.connect(env);
-              env.connect(audioCtx._filter);
+              env.connect(filterNode);
               osc.start(startAt);
               osc.stop(startAt + 3.9);
             }
@@ -263,26 +268,20 @@ ent.getElementById("loader");
 
           playBar();
           let count = 1;
+          if (loopId) clearInterval(loopId);
           loopId = setInterval(function () {
             if (audioCtx && audioCtx.state === "suspended") {
-              audioCtx.resume();
+
+
+audioCtx.resume();
             }
             playBar();
             count += 1;
             if (count >= 16) {
-              cle
-
-
-arInterval(loopId);
+              clearInterval(loopId);
             }
           }, 5200);
         } catch (_) {}
-      }
-
-      function heartPoint(t, scale) {
-        const x = 16 * Math.pow(Math.sin(t), 3);
-        const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
-        return { x: (x / 16) * scale, y: (y / 16) * scale };
       }
 
       function isInsideHeart(nx, ny) {
@@ -297,10 +296,14 @@ arInterval(loopId);
         started = true;
 
         startAudio();
+        hideLoader();
 
-        intro.classList.add("done");
-        stage.style.display = "block";
-        setTimeout(function () { intro.style.display = "none"; }, 420);
+        if (intro) {
+          intro.classList.add("done");
+          setTimeout(function () { intro.style.display = "none"; }, 420);
+        }
+        if (stage) stage.style.display = "block";
+        if (!canvas) return;
 
         const ctx = canvas.getContext("2d");
         let w = 360;
@@ -387,7 +390,7 @@ arInterval(loopId);
 
             const halo = ctx.createRadialGradient(cx, cy, 4, cx, cy, nameSize * 2.4);
             halo.addColorStop(0, "rgba(12, 3, 7, 0.96)");
-            halo.addColorStop(0.55, "rgba(12, 3, 7, 0.72)");
+            halo.addColorSto
             halo.addColorStop(1, "rgba(12, 3, 7, 0)");
             ctx.fillStyle = halo;
             ctx.beginPath();
@@ -408,11 +411,15 @@ arInterval(loopId);
         requestAnimationFrame(render);
       }
 
-      btn.addEventListener("click", function (e) {
-        e.stopPropagation();
-        startHeart();
-      });
-      intro.addEventListener("click", startHeart);
+      if (btn) {
+        btn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          startHeart();
+        });
+      }
+      if (intro) {
+        intro.addEventListener("click", startHeart);
+      }
     })();
   </script>
 </body>
