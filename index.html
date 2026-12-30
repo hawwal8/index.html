@@ -8,112 +8,412 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
-      width: 100%; height: 100%;
-      background: #050406; color: #fff;
+      width: 100%;
+      height: 100%;
+      background: #040305;
+      color: #fff;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
       overflow: hidden;
       -webkit-tap-highlight-color: transparent;
     }
+
+    #loader {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #241b1e;
+      transition: opacity 0.35s ease;
+    }
+    #loader.hide { opacity: 0; pointer-events: none; }
+    .grid-loader {
+      display: grid;
+      grid-template-columns: repeat(2, 18px);
+      gap: 7px;
+    }
+    .grid-loader span {
+      width: 18px;
+      height: 18px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.22);
+      animation: gridPulse 1.15s ease-in-out infinite;
+    }
+    .grid-loader span:nth-child(2) { animation-delay: 0.14s; }
+    .grid-loader span:nth-child(3) { animation-delay: 0.28s; }
+    .grid-loader span:nth-child(4) { animation-delay: 0.42s; }
+    @keyframes gridPulse {
+      0%, 100% { opacity: 0.28; transform: scale(0.95); }
+      50% { opacity: 0.85; transform: scale(1.04); }
+    }
+
     #intro {
-      position: fixed; inset: 0; z-index: 5;
-      display: flex; align-items: center; justify-content: center;
-      padding: 28px; background: #050406;
-      cursor: pointer; transition: opacity 0.45s ease;
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      background: #040305;
+      cursor: pointer;
+      transition: opacity 0.4s ease;
     }
     #intro.done { opacity: 0; pointer-events: none; }
-    .card { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 14px; }
-    .line { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; line-height: 1.5; }
+    .card {
+      width: 100%;
+      max-width: 390px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .term {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 21px;
+    }
     .sys { color: #ff4d6d; }
     .ok { color: #ff8fa3; }
-    .prompt { color: #f5dce2; font-size: 15px; margin-top: 2px; }
-    #openBtn {
-      margin-top: 6px; width: 100%; height: 54px; border: 0; border-radius: 8px;
-      background: #e11d48; color: #fff; font-size: 14px; font-weight: 700;
-      letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer;
-      box-shadow: 0 0 28px rgba(225, 29, 72, 0.35);
+    .prompt {
+      font-size: 15px;
+      color: #f4dce2;
+      margin-top: 4px;
+      min-height: 22px;
     }
-    #openBtn:active { transform: scale(0.98); }
-    .sub { text-align: center; font-size: 12px; color: rgba(255, 255, 255, 0.55); }
+    #openBtn {
+      margin-top: 6px;
+      width: 100%;
+      height: 54px;
+      border: 1px solid rgba(255, 77, 109, 0.32);
+      border-radius: 4px;
+      background: #6b0f26;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 0 24px rgba(160, 20, 55, 0.25);
+    }
+    #openBtn:active { transform: scale(0.985); }
+    .sub {
+      text-align: center;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.48);
+    }
+
     #stage {
-      position: fixed; inset: 0; z-index: 1; display: none;
-      background: radial-gradient(circle at center, #340715 0%, #120409 48%, #040305 100%);
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      display: none;
+      background: radial-gradient(circle at center, #26050f 0%, #0b0306 58%, #040305 100%);
     }
     #c { width: 100%; height: 100%; display: block; }
   </style>
 </head>
 <body>
+  <div id="loader" aria-label="Загрузка">
+    <div class="grid-loader">
+      <span></span><span></span><span></span><span></span>
+    </div>
+  </div>
+
   <div id="intro">
     <div class="card">
-      <div id="l1" class="line sys"></div>
-      <div id="l2" class="line ok"></div>
+      <div id="l1" class="term sys"></div>
+      <div id="l2" class="term ok"></div>
       <div id="l3" class="prompt"></div>
-      <button id="openBtn" type="button">Секретное сообщение</button>
+      <button id="openBtn" type="button"><span>🔒</span><span>Секретное сообщение</span></button>
       <div class="sub">(или просто нажми в любом месте)</div>
     </div>
   </div>
 
-  <div id="stage"><canvas id="c"></canvas></div>
+  <div id="stage">
+    <canvas id="c"></canvas>
+  </div>
 
   <script>
     (function () {
       try {
-        window.Telegram?.WebApp?.ready();
-        window.Telegram?.WebApp?.expand();
+        if (window.Telegram && window.Telegram.WebApp) {
+          window.Telegram.WebApp.ready();
+          window.Telegram.WebApp.expand();
+        }
       } catch (_) {}
 
+      const loader = docum
+
+
+ent.getElementById("loader");
       const intro = document.getElementById("intro");
       const stage = document.getElementById("stage");
       const btn = document.getElementById("openBtn");
       const canvas = document.getElementById("c");
-      if (!intro || !stage || !btn || !canvas) return;
-
       const l1 = document.getElementById("l1");
       const l2 = document.getElementById("l2");
       const l3 = document.getElementById("l3");
+      if (!intro || !stage || !btn || !canvas) return;
 
-      function typeText(el, text, speed, done) {
-        if (!el) return done && done();
-        let i = 0;
-        const step = () => {
-          el.textContent = text.slice(0, ++i);
-          if (i < text.length) setTimeout(step, speed);
-          else if (done) done();
-        };
+      function typeLine(el, text, speed, done) {
+        if (!el) {
+          if (done) done();
+          return;
+        }
+        let idx = 0;
+        function step() {
+          idx += 1;
+          el.textContent = text.slice(0, idx);
+          if (idx < text.length) {
+            setTimeout(step, speed);
+          } else if (done) {
+            done();
+          }
+        }
         step();
       }
 
-      typeText(l1, "[system] Initializing heart.PROTOCOL_v2.0...", 20, () => {
-        setTimeout(() => typeText(l2, "[status] READY", 32, () => {
-          setTimeout(() => typeText(l3, "> Секретное сообщение для тебя, открой его", 18), 160);
-        }), 180);
-      });
+      setTimeout(function () {
+        if (loader) {
+          loader.classList.add("hide");
+          setTimeout(function () { loader.style.display = "none"; }, 360);
+        }
+        typeLine(l1, "[system] Initializing heart.PROTOCOL_v2.0...", 24, function () {
+          setTimeout(function () {
+            typeLine(l2, "[status] READY", 40, function () {
+              setTimeout(function () {
+                typeLine(l3, "> Секретное сообщение для тебя, открой его", 20, null);
+              }, 180);
+            });
+          }, 240);
+        });
+      }, 650);
 
       const phrases = [
-        "Я тебя люблю", "I love you", "Te amo", "Je t'aime",
-        "사랑해", "愛してる", "Σ' αγαπώ", "Anh yêu em",
-        "Seni seviyorum", "Ich liebe dich", "Jog älskar dig",
-        "Kochać cię", "Eu te amo", "Aku cinta kamu", "मैं तुमसे प्यार करता हूँ"
+        "I love you",
+        "Я тебя люблю",
+        "Te amo",
+        "Je t'aime",
+        "사랑해",
+        "愛してる",
+        "Σ' αγαπώ",
+        "Anh yêu em",
+        "Seni seviyorum",
+        "Ich liebe dich",
+        "Jog älskar dig",
+        "Kochać cię",
+        "Eu te amo",
+        "Aku cinta kamu",
+        "Ik hou van jou"
       ];
       const centerName = "Леся";
 
       let started = false;
       let audioCtx = null;
-      let soundTimer = null;
+      let masterGain = null;
+      let loopId = null;
 
       function startAudio() {
         try {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) return;
-          if (!audioCtx) audioCtx = new A
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx) {
+            audioCtx = new Ctx();
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = "lowpass";
+            filter.frequency.setValueAtTime(1400, audioCtx.currentTime);
 
+            masterGain = audioCtx.createGain();
+            masterGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+            masterGain.gain.exponentialRampToValueAtTime(0.32, audioCtx.currentTime + 1.4);
 
-udioCtx();
-          if (audioCtx.state === "suspended") audioCtx.resume();
+            filter.connect(masterGain);
+            masterGain.connect(audioCtx.destination);
+            audioCtx._filter = filter;
+          }
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume();
+          }
 
-          const notes = [220.0, 277.18, 329.63, 440.0, 554.37, 659.25];
-          const playChord = () => {
-            if (!audioCtx || audioCtx.state === "closed") return;
-            const base = audioCtx.currentTime;
-            notes.forEach((freq, idx) => {
+          const chord = [196.0, 246.94, 293.66, 392.0, 493.88, 587.33];
+          function playBar() {
+            if (!audioCtx || !audioCtx._filter || audioCtx.state === "closed") return;
+            const tNow = audioCtx.currentTime;
+            for (let i = 0; i < chord.length; i += 1) {
               const osc = audioCtx.createOscillator();
-              const gain = audio
+              const env = audioCtx.createGain();
+              const startAt = tNow + i * 0.24;
+              osc.type = i % 2 === 0 ? "sine" : "triangle";
+              osc.frequency.setValueAtTime(chord[i], startAt);
+              env.gain.setValueAtTime(0.0001, startAt);
+              env.gain.exponentialRampToValueAtTime(0.075, startAt + 0.45);
+              env.gain.exponentialRampToValueAtTime(0.0001, startAt + 3.8);
+              osc.connect(env);
+              env.connect(audioCtx._filter);
+              osc.start(startAt);
+              osc.stop(startAt + 3.9);
+            }
+          }
+
+          playBar();
+          let count = 1;
+          loopId = setInterval(function () {
+            if (audioCtx && audioCtx.state === "suspended") {
+              audioCtx.resume();
+            }
+            playBar();
+            count += 1;
+            if (count >= 16) {
+              cle
+
+
+arInterval(loopId);
+            }
+          }, 5200);
+        } catch (_) {}
+      }
+
+      function heartPoint(t, scale) {
+        const x = 16 * Math.pow(Math.sin(t), 3);
+        const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+        return { x: (x / 16) * scale, y: (y / 16) * scale };
+      }
+
+      function isInsideHeart(nx, ny) {
+        const x = nx * 1.15;
+        const y = -ny * 1.12 + 0.14;
+        const a = x * x + y * y - 1;
+        return a * a * a - x * x * y * y * y <= 0;
+      }
+
+      function startHeart() {
+        if (started) return;
+        started = true;
+
+        startAudio();
+
+        intro.classList.add("done");
+        stage.style.display = "block";
+        setTimeout(function () { intro.style.display = "none"; }, 420);
+
+        const ctx = canvas.getContext("2d");
+        let w = 360;
+        let h = 640;
+        let cx = 180;
+        let cy = 310;
+        const cells = [];
+
+        function buildHeartField() {
+          w = Math.max(320, window.innerWidth || 360);
+          h = Math.max(320, window.innerHeight || 640);
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          cx = w / 2;
+          cy = h / 2 - 8;
+          const radius = Math.min(w * 0.46, h * 0.36, 230);
+          cells.length = 0;
+
+          const stepY = 17;
+          const stepX = 56;
+          let seed = 1;
+
+          for (let y = -radius; y <= radius; y += stepY) {
+            const rowShift = ((Math.round((y + radius) / stepY) % 2) * stepX) / 2;
+            for (let x = -radius * 1.15; x <= radius * 1.15; x += stepX) {
+              const px = x + rowShift;
+              const nx = px / radius;
+              const ny = y / radius;
+              if (!isInsideHeart(nx, ny)) continue;
+
+              const distFromCenter = Math.hypot(nx, ny);
+              const phrase = phrases[(seed * 7) % phrases.length];
+              const isBright = (seed % 5 === 0) || distFromCenter > 0.72;
+              cells.push({
+                x: cx + px,
+                y: cy + y,
+                text: phrase,
+                delay: 250 + distFromCenter * 1850 + (seed % 19) * 55,
+                bright: isBright,
+                fontSize: distFromCenter > 0.65 ? 11.5 : 10.5
+              });
+              seed += 1;
+            }
+          }
+        }
+
+        buildHeartField();
+        window.addEventListener("resize", buildHeartField);
+
+        const t0 = performance.now();
+        function render(now) {
+          const el = now - t0;
+          ctx.clearRect(0, 0, w, h);
+
+          const beat = 1 + Math.sin(el * 0.0042) * 0.025;
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(beat, beat);
+          ctx.translate(-cx, -cy);
+
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+
+          for (let i = 0; i < cells.length; i += 1) {
+            const cell = cells[i];
+            const k = Math.min(1, Math.max(0, (el - cell.delay) / 650));
+            if (k <= 0) continue;
+            const visibleChars = Math.max(1, Math.ceil(cell.text.length * k));
+            const shown = cell.text.slice(0, visibleChars);
+            ctx.font = (cell.bright ? "700 " : "500 ") + cell.fontSize + "px -apple-system, BlinkMacSystemFont, Arial, sans-serif";
+            ctx.fillStyle = cell.bright ? "#ff5c7a" : "#b81d3d";
+            ctx.globalAlpha = Math.min(1, k * 1.35) * (cell.bright ? 0.96 : 0.78);
+            ctx.fillText(shown, cell.x, cell.y);
+          }
+
+          const nameK = Math.min(1, Math.max(0, (el - 1800) / 850));
+          if (nameK > 0) {
+            const nameSize = Math.max(30, Math.round(Math.min(w, h) * 0.088));
+            ctx.globalAlpha = nameK;
+
+            const halo = ctx.createRadialGradient(cx, cy, 4, cx, cy, nameSize * 2.4);
+            halo.addColorStop(0, "rgba(12, 3, 7, 0.96)");
+            halo.addColorStop(0.55, "rgba(12, 3, 7, 0.72)");
+            halo.addColorStop(1, "rgba(12, 3, 7, 0)");
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(cx, cy, nameSize * 2.4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.font = "700 " + nameSize + "px -apple-system, BlinkMacSystemFont, Arial, sans-serif";
+            ctx.shadowColor = "rgba(255, 77, 109, 0.95)";
+            ctx.shadowBlur = 22;
+            ctx.fillStyle = "#ffffff";
+            ctx.fillText(centerName, cx, cy);
+          }
+
+          ctx.restore();
+          requestAnimationFrame(render);
+        }
+
+        requestAnimationFrame(render);
+      }
+
+      btn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        startHeart();
+      });
+      intro.addEventListener("click", startHeart);
+    })();
+  </script>
+</body>
+</html>
