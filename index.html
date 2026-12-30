@@ -10,7 +10,7 @@
     html, body {
       width: 100%;
       height: 100%;
-      background: #000;
+      background: #050507;
       color: #fff;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       overflow: hidden;
@@ -22,10 +22,18 @@
       position: fixed;
       inset: 0;
       display: flex;
-      flex-direction: column;
+      align-items: center;
       justify-content: center;
       padding: 24px;
-      transition: opacity 0.6s ease;
+      transition: opacity 0.5s ease;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
 
     .hidden {
@@ -35,81 +43,76 @@
 
     .log {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 14px;
-      line-height: 1.7;
-      margin-bottom: 18px;
+      font-size: 13px;
+      line-height: 1.65;
     }
     .log .sys { color: #ff3b5c; }
-    .log .ok  { color: #d8d8d8; }
+    .log .ok  { color: #cfcfd6; }
 
     .prompt {
       font-size: 15px;
-      color: #f2f2f2;
-      margin-bottom: 14px;
+      color: #f4f4f7;
     }
 
     .btn {
       width: 100%;
-      padding: 15px 18px;
+      height: 52px;
       border: 0;
-      border-radius: 6px;
-      background: #c8102e;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #e11d48, #9f1239);
       color: #fff;
       font-size: 14px;
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
       cursor: pointer;
+      box-shadow: 0 10px 30px rgba(225, 29, 72, 0.35);
     }
-    .btn:active { transform: scale(0.99); }
+    .btn:active { transform: scale(0.98); }
 
     .hint {
-      margin-top: 12px;
       font-size: 12px;
-      color: #9a9a9a;
+      color: #8e8e98;
       text-align: center;
     }
 
     #heart-stage {
       position: fixed;
       inset: 0;
-      background: #000;
+      background: radial-gradient(circle at center, #18050b 0%, #040406 72%);
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.6s ease;
     }
-    #heart-stage.active {
-      opacity: 1;
-    }
+    #heart-stage.active { opacity: 1; }
     #heart-stage.fade-out {
       opacity: 0;
-      transition: opacity 1.8s ease;
+      transition: opacity 2s ease;
     }
 
-    .word {
-      position: absolute;
-      transform: translate(-50%, -50%);
-      white-space: nowrap;
-      font-weight: 600;
-      opacity: 0;
-      transition: left 1.4s cubic-bezier(0.22, 1, 0.36, 1),
-                  top 1.4s cubic-bezier(0.22, 1, 0.36, 1),
-                  opacity 1.2s ease;
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
     }
   </style>
 </head>
 <body>
   <div id="intro" class="screen">
-    <div class="log">
-      <div class="sys">[system] Initializing heart.PROTOCOL_v2.0...</div>
-      <div class="ok">[status] READY</div>
+    <div class="card">
+      <div class="log">
+        <div class="sys">[system] Initializing heart.PROTOCOL_v2.0...</div>
+        <div class="ok">[status] READY</div>
+      </div>
+      <div class="prompt">&gt; Секретное сообщение для тебя, открой его</div>
+      <button id="openBtn" class="btn">Секретное сообщение</button>
+      <div class="hint">(звук включится после нажатия)</div>
     </div>
-    <div class="prompt">&gt; Секретное сообщение для тебя, открой его</div>
-    <button id="openBtn" class="btn">Секретное сообщение</button>
-    <div class="hint">(или просто нажми в любом месте)</div>
   </div>
 
-  <div id="heart-stage"></div>
+  <div id="heart-stage">
+    <canvas id="canvas"></canvas>
+  </div>
 
   <script>
     const tg = window.Telegram?.WebApp;
@@ -120,80 +123,162 @@
 
     const phrases = [
       "Я тебя люблю", "I love you", "Te amo", "Je t'aime", "Ich liebe dich",
-      "Ti amo", "Eu te amo", "Seni seviyorum", "Σ' αγαπώ", "Kocham Cię",
-      "Ik hou van jou", "Jag älskar dig", "사랑해", "愛してる", "我爱你"
+      "Ti amo", "Eu te amo", "Seni seviyorum", "Kocham Cię", "사랑해", "愛してる", "我爱你"
     ];
 
     const intro = document.getElementById("intro");
     const stage = document.getElementById("heart-stage");
-    let started = false;
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
 
-    function heartPoint(t, scaleX, scaleY, cx, cy) {
+    let started = false;
+    let audioCtx = null;
+
+    function startAmbientMusic() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      audioCtx = new AudioContextClass();
+
+      const master = audioCtx.createGain();
+      master.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+      master.gain.exponentialRampToValueAtTime(0.14, audioCtx.currentTime + 1.5);
+      master.connect(audioCtx.destination);
+
+      // Мягкий аккордный пэд (Fm9 -> Db -> Ab -> Eb)
+      const chords = [
+        [174.61, 207.65, 261.63, 392.00],
+        [138.59, 174.61, 207.65, 349.23],
+        [207.65, 261.63, 311.13, 392.00],
+        [155.56, 196.00, 233.
+
+
+08, 349.23]
+      ];
+
+      let step = 0;
+      const playChord = () => {
+        if (!audioCtx || audioCtx.state === "closed") return;
+        const now = audioCtx.currentTime;
+        const notes = chords[step % chords.length];
+
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = idx === 0 ? "sine" : "triangle";
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(idx === 0 ? 0.25 : 0.09, now + 0.8);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 3.6);
+
+          osc.connect(gain);
+          gain.connect(master);
+          osc.start(now);
+          osc.stop(now + 3.7);
+        });
+
+        step++;
+      };
+
+      playChord();
+      setInterval(playChord, 3400);
+    }
+
+    function heartPoint(t, scale) {
       const x = 16 * Math.pow(Math.sin(t), 3);
       const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
-      return {
-        x: cx + (x / 16) * scaleX,
-        y: cy + (y / 16) * scaleY
-      };
+      return { x: (x / 16) * scale, y: (y / 16) * scale };
     }
 
     function launchHeart() {
       if (started) return;
       started = true;
 
+      startAmbientMusic();
       intro.classList.add("hidden");
       stage.classList.add("active");
 
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = window.innerWidth;
       const h = window.innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
       const cx = w / 2;
-      const cy = h / 2 - 10;
-      const scaleX = Math.min(w * 0.42, 220);
-      const scaleY = Math.min(h * 0.30, 190);
+      const cy = h / 2 - 12;
+      const scale = Math.min(w * 0.34, h * 0.28, 190);
 
-      const count = 95;
-      const nodes = [];
+      const particles = [];
+      const total = 140;
 
-      for (let i = 0; i < count; i++) {
-        const t = (i / count) * Math.PI * 2;
-        const ring = i % 3 === 0 ? 0.72 : (i % 2 === 0 ? 0.92 : 1.0);
-        const target = heartPoint(t, scaleX * ring, scaleY * ring, cx, cy);
-
-        const el = document.createElement("span");
-        el.className = "word";
-        el.textContent = phrases[i % phrases.length];
-        el.style.fontSize = (10 + (i % 4) * 2.5) + "px";
-        el.style.color = i % 4 === 0 ? "#ff4d6d" : (i % 2 === 0 ? "#ff1e42" : "#b8142f");
-
-        // Старт с краёв экрана
+      for (let i = 0; i < total; i++) {
+        // Равномерное распределение по контуру и лёгкому внутреннему слою
+        const t = (i / total) * Math.PI * 2;
+        const layer = i % 5 === 0 ? 0.58 : (i % 2 === 0 ? 0.82 : 1.0);
+        const pt = heartPoint(t, scale * layer);
         const angle = Math.random() * Math.PI * 2;
-        el.style.left = (cx + Math.cos(angle) * w * 0.7) + "px";
-        el.style.top = (cy + Math.sin(angle) * h * 0.7) + "px";
+        const dist = Math.max(w, h) * 0.7;
 
-        stage.appendChild(el);
-        nodes.push({ el, target, delay: (i % 18) * 45 });
+        particles.push({
+          text: phrases[i % phrases.length],
+          x: cx + Math.cos(angle) * dist,
+          y: cy + Math.sin(angle) * dist,
+          tx: cx + pt.x,
+          ty: cy + pt.y,
+          size: layer === 1.0 ? 13 : 10,
+          alpha: 0,
+          delay: i * 14,
+          color: layer === 1.0 ? "#ff4d6d" : "#c9184a"
+        });
       }
 
-      requestAnimationFrame(() => {
-        nodes.forEach(({ el, target, delay }) => {
-          setTimeout(() => {
-            el.style.left = target.x + "px";
-            el.style.top = target.y + "px";
-            el.style.opacity = "0.95";
-          }, delay);
-        });
-      });
+      const startTime = performance.now();
+      const duration = 6800;
 
-      setTimeout(() => {
-        stage.classList.add("fade-out");
-      }, 6500);
+      function frame(now) {
+        const elapsed = now - startTime;
+        ctx.clearRect(0, 0, w, h);
+
+        const beat = 1 + Math.sin(elapsed * 0.0045) * 0.035;
+        const globalFade = elapsed > duration - 1600
+          ? Math.max(0, (duration - elapsed) / 1600)
+          : 1;
+
+        for (const p of particles) {
+          const tLocal = Math.max(0, (elapsed - p.delay) / 1300);
+          const ease = 1 - Math.pow(1 - Math.min(1, tLocal), 3);
+
+          const curX = p.x + (p.tx - p.x) * ease;
+          const curY = p.y + (p.ty - p.y) * ease;
+          const bx = cx + (curX - cx) * beat;
+          const by = cy + (curY - cy) * beat;
+
+          p.alpha = Math.min(0.95, tLocal * 1.4) * globalFade;
+
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = p.color;
+          ctx.font = `600 ${p.size}px -apple-system, BlinkMacSystemFont, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.shadowColor = "rgba(255, 30, 66, 0.55)";
+          ctx.shadowBlur = 8;
+          ctx.fillText(p.text, bx, by);
+          ctx.restore();
+        }
+
+        if (elapsed < duration) {
+          requestAnimationFrame(frame);
+        } else {
+          stage.classList.add("fade-out");
+        }
+      }
+
+      requestAnimationFrame(frame);
     }
 
-    document.getElementById("openBtn").addEventListener("click", (e) => {
-      e.stopPropagation();
-      launchHeart();
-    });
-    intro.addEventListener("click", launchHeart);
+    document.getElementById("openBtn").addEventListener("click", launchHeart);
   </script>
 </body>
 </html>
