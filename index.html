@@ -227,12 +227,13 @@
       var centerName = "Леся";
 
       var started = false;
+      var bgAudio = null;
       var audioCtx = null;
       var masterGain = null;
       var filterNode = null;
       var loopId = null;
 
-      function startAudio() {
+      function startFallbackSynth() {
         try {
           var Ctx = window.AudioContext || window.webkitAudioContext;
           if (!Ctx) return;
@@ -240,11 +241,11 @@
             audioCtx = new Ctx();
             filterNode = audioCtx.createBiquadFilter();
             filterNode.type = "lowpass";
-            filterNode.frequency.setValueAtTime(1400, audioCtx.currentTime);
+            filterNode.frequency.setValueAtTime(1100, audioCtx.currentTime);
 
             masterGain = audioCtx.createGain();
             masterGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
-            masterGain.gain.exponentialRampToValueAtTime(0.32, audioCtx.currentTime + 1.4);
+            masterGain.gain.exponentialRampToValueAtTime(0.28, audioCtx.currentTime + 1.0);
 
             filterNode.connect(masterGain);
             masterGain.connect(audioCtx.destination);
@@ -253,23 +254,23 @@
             audioCtx.resume();
           }
 
-          var chord = [196.0, 246.94, 293.66, 392.0, 493.88, 587.33];
+          var chord = [110.0, 164.81, 220.0, 277.18, 329.63];
           function playBar() {
             if (!audioCtx || !filterNode || audioCtx.state === "closed") return;
             var tNow = audioCtx.currentTime;
             for (var i = 0; i < chord.length; i += 1) {
               var osc = audioCtx.createOscillator();
               var env = audioCtx.createGain();
-              var startAt = tNow + i * 0.24;
-              osc.type = i % 2 === 0 ? "sine" : "triangle";
+              var startAt = tNow + i * 0.18;
+              osc.type = i === 0 ? "sawtooth" : "triangle";
               osc.frequency.setValueAtTime(chord[i], startAt);
               env.gain.setValueAtTime(0.0001, startAt);
-              env.gain.exponentialRampToValueAtTime(0.075, startAt + 0.45);
-              env.gain.exponentialRampToValueAtTime(0.0001, startAt + 3.8);
+              env.gain.exponentialRampToValueAtTime(0.06, startAt + 0.2);
+              env.gain.exponentialRampToValueAtTime(0.0001, startAt + 3.2);
               osc.connect(env);
               env.connect(filterNode);
               osc.start(startAt);
-              osc.stop(startAt + 3.9);
+              osc.stop(startAt + 3.3);
             }
           }
 
@@ -277,19 +278,36 @@
           var count = 1;
           if (loopId) clearInterval(loopId);
           loopId = setInterval(function () {
-            if (audioCtx && audioCtx.state === "suspended"
+            if (audioCtx && audioC
 
 
-) {
+tx.state === "suspended") {
               audioCtx.resume();
             }
             playBar();
             count += 1;
-            if (count >= 16) {
-              clearInterval(loopId);
-            }
-          }, 5200);
+            if (count >= 16) clearInterval(loopId);
+          }, 4600);
         } catch (e) {}
+      }
+
+      function startAudio() {
+        try {
+          if (!bgAudio) {
+            bgAudio = new Audio("./music.mp3");
+            bgAudio.loop = true;
+            bgAudio.volume = 0.65;
+            bgAudio.preload = "auto";
+          }
+          var playPromise = bgAudio.play();
+          if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch(function () {
+              startFallbackSynth();
+            });
+          }
+        } catch (e) {
+          startFallbackSynth();
+        }
       }
 
       function isInsideHeart(nx, ny) {
@@ -387,7 +405,12 @@
             var shown = cell.text.slice(0, visibleChars);
             ctx.font = (cell.bright ? "700 " : "500 ") + cell.fontSize + "px -apple-system, BlinkMacSystemFont, Arial, sans-serif";
             ctx.fillStyle = cell.bright ? "#ff5c7a" : "#b81d3d";
-            ctx.globalAlpha = Math.min(1, k * 1.35) * (cell.bright ? 0.96 : 0.78);
+            ctx.globalAlpha = Math.min(1,
+Performance.now
+www.dn.now
+
+
+k * 1.35) * (cell.bright ? 0.96 : 0.78);
             ctx.fillText(shown, cell.x, cell.y);
           }
 
@@ -431,4 +454,3 @@
     })();
   </script>
 </body>
-</html>
