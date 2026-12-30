@@ -405,12 +405,7 @@ tx.state === "suspended") {
             var shown = cell.text.slice(0, visibleChars);
             ctx.font = (cell.bright ? "700 " : "500 ") + cell.fontSize + "px -apple-system, BlinkMacSystemFont, Arial, sans-serif";
             ctx.fillStyle = cell.bright ? "#ff5c7a" : "#b81d3d";
-            ctx.globalAlpha = Math.min(1,
-Performance.now
-www.dn.now
-
-
-k * 1.35) * (cell.bright ? 0.96 : 0.78);
+            ctx.globalAlpha = Math.min(1, k * 1.35) * (cell.bright ? 0.96 : 0.78);
             ctx.fillText(shown, cell.x, cell.y);
           }
 
